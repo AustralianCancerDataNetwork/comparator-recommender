@@ -16,9 +16,8 @@ on:
   workflow_dispatch:
     inputs:
       groundworkers_version:
-        description: Released Groundworkers version to test
-        required: true
-        default: 0.7.0
+        description: Optional additional released Groundworkers version in the supported range
+        required: false
       python_versions:
         description: Comma-separated Python versions to test
         required: true
@@ -35,15 +34,65 @@ jobs:
     outputs:
       include: ${{ steps.matrix.outputs.include }}
     steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'packaging>=24,<27'
       - id: matrix
         env:
-          REQUESTED_GROUNDWORKERS: ${{ github.event.client_payload.groundworkers_version || inputs.groundworkers_version || '0.7.0' }}
+          REQUESTED_GROUNDWORKERS: ${{ github.event.client_payload.groundworkers_version || inputs.groundworkers_version }}
           REQUESTED_PYTHON_JSON: ${{ toJSON(github.event.client_payload.python_versions) }}
           INPUT_PYTHON_VERSIONS: ${{ inputs.python_versions || '3.12,3.13' }}
         run: |
-          python -c 'import json, os; raw=os.environ["REQUESTED_PYTHON_JSON"]; versions=json.loads(raw) if raw not in ("", "null") else [v.strip() for v in os.environ["INPUT_PYTHON_VERSIONS"].split(",") if v.strip()]; gw=os.environ["REQUESTED_GROUNDWORKERS"]; print("include=" + json.dumps({"include": [{"python": version, "groundworkers": gw} for version in versions]}, separators=(",", ":")))' >> "$GITHUB_OUTPUT"
+          python - <<'PY'
+          import json
+          import os
+          from urllib.request import urlopen
+
+          from packaging.specifiers import SpecifierSet
+          from packaging.version import Version
+
+          # Declared support in the Groundworkers Plugin Catalogue.
+          minimum = Version("0.7.1")
+          supported = SpecifierSet(f">={minimum},<1.0")
+          with urlopen("https://pypi.org/pypi/groundworkers/json", timeout=30) as response:
+              releases = json.load(response)["releases"]
+          published = (
+              Version(version)
+              for version, files in releases.items()
+              if any(not file["yanked"] for file in files)
+          )
+          available = set(supported.filter(published, prereleases=False))
+          if minimum not in available:
+              raise SystemExit(f"Minimum supported Groundworkers {minimum} is unavailable on PyPI")
+
+          versions = {minimum, max(available)}
+          requested = os.environ["REQUESTED_GROUNDWORKERS"].strip()
+          if requested:
+              version = Version(requested)
+              if version not in available:
+                  raise SystemExit(f"Groundworkers {requested} is not a supported stable release")
+              versions.add(version)
+
+          raw = os.environ["REQUESTED_PYTHON_JSON"]
+          python_versions = json.loads(raw) if raw not in ("", "null") else [
+              version.strip()
+              for version in os.environ["INPUT_PYTHON_VERSIONS"].split(",")
+              if version.strip()
+          ]
+          matrix = {
+              "include": [
+                  {"python": python, "groundworkers": str(version)}
+                  for version in sorted(versions)
+                  for python in python_versions
+              ]
+          }
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              print("include=" + json.dumps(matrix, separators=(",", ":")), file=output)
+          PY
 
   compatibility:
+    name: Groundworkers ${{ matrix.groundworkers }} on Python ${{ matrix.python }}
     needs: prepare
     runs-on: ubuntu-latest
     strategy:
@@ -58,8 +107,14 @@ jobs:
         with:
           enable-cache: true
       - run: uv build --wheel --out-dir compatibility-dist
-      - run: uv venv --python "${{ matrix.python }}" .compatibility-venv
-      - run: uv pip install --python .compatibility-venv/bin/python "groundworkers==${{ matrix.groundworkers }}"
-      - run: uv pip install --python .compatibility-venv/bin/python compatibility-dist/*.whl "pytest>=9,<10"
+      - run: uv venv --python "${PYTHON_VERSION}" .compatibility-venv
+        env:
+          PYTHON_VERSION: ${{ matrix.python }}
+      - name: Install the wheel and pinned Groundworkers release
+        env:
+          GROUNDWORKERS_VERSION: ${{ matrix.groundworkers }}
+        run: |
+          uv pip install --python .compatibility-venv/bin/python \
+            "groundworkers==${GROUNDWORKERS_VERSION}" compatibility-dist/*.whl 'pytest>=9,<10'
       - run: .compatibility-venv/bin/python -m pytest -q
 
