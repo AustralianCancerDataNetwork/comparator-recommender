@@ -7,7 +7,7 @@ import os
 from collections.abc import Callable
 from pathlib import Path
 
-from groundworkers.bootstrap import build_app_config
+from groundworkers.plugins import build_app_config
 from oa_configurator import Resolver
 from omop_llm import ModelBackend
 

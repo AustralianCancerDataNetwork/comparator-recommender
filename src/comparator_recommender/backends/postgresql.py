@@ -12,8 +12,8 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
-from groundworkers.base.errors import GroundworkersError
 from groundworkers.plugins import (
+    GroundworkersError,
     PluginReadinessField,
     PluginReadinessResult,
     PluginReadinessState,

@@ -7,12 +7,10 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any, ClassVar
 
-from groundworkers.application.setup.maintenance_runs import (
+from groundworkers.plugins import (
     Command,
     CommandPlan,
     CommandStep,
-)
-from groundworkers.plugins import (
     PluginContext,
     PluginReadinessResult,
     PluginSetupArgument,

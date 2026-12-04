@@ -15,7 +15,7 @@ or `pip install comparator-recommender`. Groundworkers discovers the plugin auto
 ## Requirements
 
 - Python 3.12 or later
-- Groundworkers 0.7 or later
+- Groundworkers 0.13 or later
 - PostgreSQL with the [pgvector](https://github.com/pgvector/pgvector) extension available. The plugin runs `CREATE EXTENSION IF NOT EXISTS vector`on first load, so the database user needs permission to do that, or an administrator must enable the extension beforehand.
 - An embedding model, if you want to look up target cohorts by name. Either the model Groundworkers already uses or one you configure for this plugin.
 
