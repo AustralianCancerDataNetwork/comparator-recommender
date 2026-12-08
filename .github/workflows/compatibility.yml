@@ -53,8 +53,8 @@ jobs:
           from packaging.version import Version
 
           # Declared support in the Groundworkers Plugin Catalogue.
-          minimum = Version("0.13.0")
-          supported = SpecifierSet(f">={minimum},<1.0")
+          minimum = Version("0.16.0")
+          supported = SpecifierSet(f">={minimum},<2")
           with urlopen("https://pypi.org/pypi/groundworkers/json", timeout=30) as response:
               releases = json.load(response)["releases"]
           published = (

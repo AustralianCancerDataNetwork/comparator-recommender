@@ -41,6 +41,10 @@ def _write_minimal_stack(path: Path) -> None:
                 connection="cdm_main",
             ),
         },
+        tools={
+            "groundworkers": {"trusted_plugins": [plugin.name]},
+            plugin.name: {"comparator_db": "comparator_db"},
+        },
     )
     save_stack_config(stack, path)
 
@@ -87,7 +91,7 @@ def test_plugin_composes_adapter_service_and_diagnostic_tool() -> None:
         def __init__(self):
             self.tools = {}
 
-        def tool(self, name):
+        def tool(self, name, **_metadata):
             def register(function):
                 self.tools[name] = function
                 return function
