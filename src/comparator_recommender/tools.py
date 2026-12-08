@@ -12,7 +12,7 @@ def register_tools(
 ) -> None:
     """Register thin lookup and recommendation entry points."""
 
-    @server.tool("comparator_recommender_find_target")
+    @server.tool("comparator_recommender_find_target", effect_class="read")
     async def comparator_recommender_find_target(
         name: str, top_n: int = 10
     ) -> dict[str, object]:
@@ -25,7 +25,7 @@ def register_tools(
             ]
         }
 
-    @server.tool("comparator_recommender_recommend")
+    @server.tool("comparator_recommender_recommend", effect_class="read")
     def comparator_recommender_recommend(
         target_id: int,
         top_n: int = 10,
@@ -40,7 +40,7 @@ def register_tools(
             ]
         }
 
-    @server.tool("comparator_recommender_status")
+    @server.tool("comparator_recommender_status", effect_class="read")
     def comparator_recommender_status() -> dict[str, object]:
         """Return the same read-only readiness report used by the TUI."""
 
